@@ -59,6 +59,9 @@ void Paths::init(const char* dir, const char* name) {
     // a build from source: SWR_RECOMPILER points at the repository (as on Linux), the release has recompiler\ beside the EXE
     if (const wchar_t* r = _wgetenv(L"SWR_RECOMPILER")) if (*r) recompiler = utf8(r);
     setup_ok = join(data, "setup.ok");
+    // RecompLauncher: save backups go in its data folder for the game (RECOMPLAUNCHER_DATA), and %APPDATA% is not touched
+    const wchar_t* rl = _wgetenv(L"RECOMPLAUNCHER"); launcher = rl && !wcscmp(rl, L"1");
+    if (launcher) { const wchar_t* d = _wgetenv(L"RECOMPLAUNCHER_DATA"); appdata = d && *d ? utf8(d) : exedir; return; }
     wchar_t* ad = nullptr; if (SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &ad) == S_OK) { appdata = join(utf8(ad), "MetroidPrime4Recomp"); std::string old = join(utf8(ad), "MetroidBeyondRecomp"); CoTaskMemFree(ad);
         // earlier builds used MetroidBeyondRecomp: moved once
         if (GetFileAttributesW(wide(appdata).c_str()) == INVALID_FILE_ATTRIBUTES && GetFileAttributesW(wide(old).c_str()) != INVALID_FILE_ATTRIBUTES &&
