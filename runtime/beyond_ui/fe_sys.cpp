@@ -124,6 +124,13 @@ bool recycle(const std::string& p) {
     SHFILEOPSTRUCTW op = {}; op.wFunc = FO_DELETE; op.pFrom = w.c_str(); op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI;
     return SHFileOperationW(&op) == 0;
 }
+// a temp folder of ours: to the Recycle Bin, or under RecompLauncher deleted for good (nothing left outside the game's folders)
+static void remove_temp(const std::string& p) {
+    if (!P.launcher) { recycle(p); return; }
+    std::wstring w = wide(p); w.push_back(0); w.push_back(0);
+    SHFILEOPSTRUCTW op = {}; op.wFunc = FO_DELETE; op.pFrom = w.c_str(); op.fFlags = FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI;
+    SHFileOperationW(&op);
+}
 
 template <class F> static void walk(const std::string& root, const std::string& rel, F&& f) {
     WIN32_FIND_DATAW d; HANDLE h = FindFirstFileW(wide(join(join(root, rel), "*")).c_str(), &d); if (h == INVALID_HANDLE_VALUE) return;
@@ -422,7 +429,7 @@ bool mod_import_zip(const std::string& zip, std::string* err) {
     std::string name = zip.substr(zip.find_last_of("\\/") + 1); name = name.substr(0, name.find_last_of('.'));
     if (!ok) { if (err) *err = "The zip could not be extracted."; }
     else ok = mod_import_folder(dir, name, err);
-    recycle(dir);
+    remove_temp(dir);
     return ok;
 }
 // the community's button-prompt mods on GameBanana (each a romfs with the two prompt textures)
@@ -437,17 +444,17 @@ bool icon_pack_get(int i, std::string* err) {
     std::string dir = join(utf8(tmp), "beyondicons_" + now_stamp()); make_dirs(dir);
     std::string arc = join(dir, "pack.bin");
     if (URLDownloadToFileW(nullptr, wide(ICON_PACKS[i].url).c_str(), wide(arc).c_str(), 0, nullptr) != S_OK) {
-        if (err) *err = "Download failed: check the internet connection."; recycle(dir); return false; }
+        if (err) *err = "Download failed: check the internet connection."; remove_temp(dir); return false; }
     // zip or rar: Windows' bsdtar reads both, and refuses paths that leave -C
     std::string out = join(dir, "x"); make_dirs(out);
     wchar_t sys[MAX_PATH]; GetSystemDirectoryW(sys, MAX_PATH);
     std::wstring cmd = L"\"" + std::wstring(sys) + L"\\tar.exe\" -xf \"" + wide(arc) + L"\" -C \"" + wide(out) + L"\"";
     STARTUPINFOW si = {sizeof si}; PROCESS_INFORMATION pi; std::vector<wchar_t> c(cmd.begin(), cmd.end()); c.push_back(0);
-    if (!CreateProcessW(nullptr, c.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) { if (err) *err = "tar.exe could not start"; recycle(dir); return false; }
+    if (!CreateProcessW(nullptr, c.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) { if (err) *err = "tar.exe could not start"; remove_temp(dir); return false; }
     WaitForSingleObject(pi.hProcess, INFINITE); DWORD code = 1; GetExitCodeProcess(pi.hProcess, &code); CloseHandle(pi.hProcess); CloseHandle(pi.hThread);
     bool ok = code == 0 && mod_import_folder(out, ICON_PACKS[i].name, err);
     if (code != 0 && err) *err = "The download could not be extracted.";
-    recycle(dir);
+    remove_temp(dir);
     return ok;
 }
 bool mod_remove(const std::string& name) {
