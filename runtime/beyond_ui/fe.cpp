@@ -483,10 +483,12 @@ static void page_play() {
     if (row_button("##ob", "Open backups folder", "OPEN")) { make_dirs(backups_dir()); open_in_explorer(backups_dir()); }
     if (row_button("##os", "Open saves folder", "OPEN")) { if (have) open_in_explorer(join(P.data, "save")); else flash("No saves yet."); }
 #ifdef _WIN32   // Linux: no Steam shortcut yet
+    if (!P.launcher) {   // RecompLauncher makes its own Steam shortcuts, and Steam's files are outside the game's folders
     section("STEAM");
     if (row_button("##steam", "Add Metroid Prime 4 Beyond to Steam as a non-Steam game", "ADD")) {
         std::string m; steam_add_shortcut(P.exe, P.exedir, m); flash(m); }
     help_text("Uses this game's icon. Steam is closed and started again if it's running.");
+    }
 #endif
     section("UPDATES");
     update_rows(false);
