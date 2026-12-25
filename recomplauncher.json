@@ -40,7 +40,8 @@
   "start": {
     "program": ["Metroid Prime 4 Beyond.exe", "Metroid_Prime_4_Recomp-x86_64.AppImage"],
     "args": ["--play"],
-    "env": { "MP4_RECOMP_HOME": "{install}" }
+    "env": { "MP4_RECOMP_HOME": "{install}" },
+    "opens": "game"
   },
   "prepare": {
     "program": ["Metroid Prime 4 Beyond.exe", "Metroid_Prime_4_Recomp-x86_64.AppImage"],
@@ -67,7 +68,16 @@
   ],
   "system": {
     "windows": { "version": "10", "graphics": { "opengl": "4.3" } },
-    "linux": { "glibc": "2.35", "graphics": { "opengl": "4.3" } }
+    "linux": {
+      "glibc": "2.35",
+      "graphics": { "opengl": "4.3" },
+      "minimum": {
+        "os": "Linux, glibc 2.35 or newer. X11, or Wayland through XWayland",
+        "cpu": "Any x86-64 CPU (Steam Deck included)",
+        "gpu": "An OpenGL 4.3+ driver (Mesa or NVIDIA)"
+      }
+    },
+    "minimum": { "storage": "About 30 GB of free disk space for the installed game data, plus space for shader caches" }
   },
   "groups": [{ "id": "Advanced", "advanced": true }],
   "settings": [
